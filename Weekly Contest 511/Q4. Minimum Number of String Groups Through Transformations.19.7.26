@@ -1,0 +1,261 @@
+# Q4. Minimum Number of String Groups Through Transformations
+
+**Difficulty:** Hard
+**Points:** 6 pt.
+**Contest:** Weekly Contest 511
+
+---
+
+## Problem Statement
+
+You are given an array of strings `words`.
+
+Define a transformation on a string `s` as follows:
+
+- Let `E` be the subsequence of characters at even indices of `s`.
+- Let `O` be the subsequence of characters at odd indices of `s`.
+- Independently cyclically shift `E` and `O` by any number of positions to the right, possibly zero.
+- Reconstruct the string by placing the shifted `E` characters back into even indices and the shifted `O` characters back into odd indices.
+
+Two strings are **equivalent** if one can be transformed into the other by a single transformation.
+
+Partition `words` into the minimum number of groups such that:
+
+- Every string belongs to exactly one group.
+- Every pair of strings in the same group are equivalent.
+
+Return an integer denoting the minimum number of groups.
+
+---
+
+## Examples
+
+### Example 1
+
+```text
+Input:  words = ["ntgwz","zwntg"]
+Output: 1
+```
+
+**Explanation:**
+- For `"ntgwz"`, the even-index subsequence is `"ngz"` and the odd-index subsequence is `"tw"`.
+- Shift `"ngz"` right by 1 position to obtain `"zng"`, and shift `"tw"` right by 1 position to obtain `"wt"`.
+- After reconstructing the string, we obtain `"zwntg"`.
+- Therefore, both strings are equivalent and belong to the same group.
+
+### Example 2
+
+```text
+Input:  words = ["abc","cab","bac","acb","bca","cba"]
+Output: 3
+```
+
+**Explanation:**
+The strings can be partitioned into the following groups:
+- `["abc","cba"]`
+- `["cab","bac"]`
+- `["acb","bca"]`
+
+### Example 3
+
+```text
+Input:  words = ["leet","abb","bab","deed","edde","code","bba"]
+Output: 5
+```
+
+**Explanation:**
+The strings can be partitioned into the following groups:
+- `["abb","bba"]`
+- `["deed","edde"]`
+- `["leet"]`
+- `["bab"]`
+- `["code"]`
+
+All pairs of strings in each group are equivalent.
+
+---
+
+## Constraints
+
+```text
+1 <= words.length <= 10^5
+1 <= words[i].length <= 5 * 10^5
+The sum of words[i].length does not exceed 5 * 10^5.
+words[i] consist of lowercase English letters.
+```
+
+---
+
+## Approach
+
+This is a **string canonicalization** problem once the transformation rule is properly understood — no grouping algorithm like Union-Find is actually required.
+
+### Key Insight #1 — Length Must Match
+
+The transformation never changes the string's length, and the even/odd split depends entirely on position indices. So strings of different lengths can never be equivalent — this is naturally handled once we compare exact canonical strings later.
+
+### Key Insight #2 — Independent Cyclic Rotations Form an Equivalence Relation
+
+The transformation shifts `E` (even-index characters) and `O` (odd-index characters) **independently**, by **any number of positions**. This has an important consequence:
+
+- Cyclic shifts form a mathematical **group**: shifting by `a` and then by `b` is the same as shifting by `a + b`.
+- This makes the "equivalent" relation:
+  - **Reflexive** — shifting by 0 gives back the same string.
+  - **Symmetric** — shifting by `-a` undoes a shift by `a`.
+  - **Transitive** — shifts can be composed.
+
+This means "equivalent" is a genuine **equivalence relation**, and specifically:
+
+```text
+s1 is equivalent to s2
+    if and only if
+E1 is a cyclic rotation of E2   AND   O1 is a cyclic rotation of O2
+```
+
+### Strategy
+
+1. For each word, split it into `E` (characters at even indices) and `O` (characters at odd indices).
+2. Compute the **canonical form** of each of `E` and `O` — specifically, the **lexicographically smallest cyclic rotation** of each string. Any two strings that are cyclic rotations of each other will always produce the exact same canonical form.
+3. Store the pair `(canonical_E, canonical_O)` in a set.
+4. The answer is the number of distinct pairs in the set — each distinct pair represents one group.
+
+Finding the canonical (least) rotation efficiently is done using **Booth's Algorithm**, which finds the starting index of the lexicographically smallest rotation of a string in O(length) time.
+
+### Verifying with Example 2
+
+```text
+"abc": E="ac", O="b" → canonical(E) = "ac"
+"cba": E="ca", O="b" → canonical(E) = "ac" (rotation of "ac")
+→ same group ✅
+
+"cab": E="cb", O="a" → canonical(E) = "bc"
+"bac": E="bc", O="a" → canonical(E) = "bc"
+→ same group ✅
+```
+
+3 distinct `(E, O)` canonical pairs across all 6 words → **Output: 3** ✅ matches expected.
+
+---
+
+## Python Code
+
+```python
+class Solution(object):
+    def minimumGroups(self, words):
+        """
+        :type words: List[str]
+        :rtype: int
+        """
+
+        def least_rotation(S):
+            # Booth's algorithm: returns the starting index of the
+            # lexicographically smallest rotation of S
+            if len(S) <= 1:
+                return 0
+            doubled = S + S
+            n = len(doubled)
+            f = [-1] * n
+            k = 0
+            for j in range(1, n):
+                sj = doubled[j]
+                i = f[j - k - 1]
+                while i != -1 and sj != doubled[k + i + 1]:
+                    if sj < doubled[k + i + 1]:
+                        k = j - i - 1
+                    i = f[i]
+                if sj != doubled[k + i + 1]:
+                    if sj < doubled[k]:
+                        k = j
+                    f[j - k] = -1
+                else:
+                    f[j - k] = i + 1
+            return k
+
+        def canonical(s):
+            if len(s) == 0:
+                return ""
+            start = least_rotation(s)
+            doubled = s + s
+            return doubled[start:start + len(s)]
+
+        seen = set()
+        for word in words:
+            E = word[0::2]
+            O = word[1::2]
+            canon_E = canonical(E)
+            canon_O = canonical(O)
+            seen.add((canon_E, canon_O))
+
+        return len(seen)
+```
+
+---
+
+## Code Explanation (Function by Function)
+
+### `least_rotation(S)` — Booth's Algorithm
+
+Returns the **starting index** within `S + S` (the string doubled) at which the lexicographically smallest rotation of `S` begins.
+
+1. **Base case — `if len(S) <= 1: return 0`**
+   A string of length 0 or 1 has only one possible rotation (itself), so its smallest rotation trivially starts at index 0.
+
+2. **`doubled = S + S`**
+   Doubling the string lets any rotation of `S` appear as a contiguous substring of `doubled` — this is the standard trick for handling cyclic rotations without physically rotating the string each time.
+
+3. **`f = [-1] * n`**
+   A failure-function array (similar in spirit to the KMP algorithm's failure function), used to skip redundant comparisons and keep the algorithm running in linear time.
+
+4. **`k = 0`**
+   Tracks the current best-known starting index of the smallest rotation found so far.
+
+5. **Main loop (`for j in range(1, n)`)**
+   Compares the character at position `j` in `doubled` against the character at the corresponding position relative to the current best rotation start `k`. Depending on the comparison, it either:
+   - Updates `k` to a new, smaller-yielding starting position, or
+   - Uses the failure function to skip ahead without redundant character comparisons.
+
+   This is the core of what makes Booth's Algorithm run in **O(length)** time instead of the O(length²) that naive rotation comparison would require.
+
+6. **`return k`**
+   After the loop completes, `k` holds the starting index (within the original, non-doubled string) of its lexicographically smallest rotation.
+
+### `canonical(s)`
+
+Converts a string into its canonical (smallest-rotation) form, which is what allows two rotation-equivalent strings to be recognized as identical.
+
+1. **`if len(s) == 0: return ""`**
+   Handles the edge case of an empty string (relevant when `E` or `O` might be empty, e.g., for very short words).
+2. **`start = least_rotation(s)`**
+   Finds where the smallest rotation begins using Booth's Algorithm.
+3. **`doubled = s + s`** and **`return doubled[start:start + len(s)]`**
+   Extracts the actual smallest-rotation substring of length `len(s)` starting at the found index, using the doubled string as the source.
+
+### `minimumGroups(self, words)` — Main Function
+
+1. **`E = word[0::2]`** and **`O = word[1::2]`**
+   Splits each word into its even-index characters (`E`) and odd-index characters (`O`) using Python slicing with a step of 2.
+2. **`canon_E = canonical(E)`** and **`canon_O = canonical(O)`**
+   Computes the canonical rotation form of both subsequences, so that any two words whose `E`/`O` are cyclic rotations of each other map to the exact same pair of strings.
+3. **`seen.add((canon_E, canon_O))`**
+   Adds the `(canon_E, canon_O)` tuple to a set. Since sets automatically deduplicate, only distinct equivalence classes are retained.
+4. **`return len(seen)`**
+   The number of distinct pairs in the set is exactly the minimum number of groups needed, since each pair uniquely represents one equivalence class of mutually-transformable strings.
+
+---
+
+## Complexity Analysis
+
+**Time Complexity:** `O(N)`
+Where `N` is the sum of all word lengths (bounded by `5 × 10^5` per the constraints). Booth's Algorithm runs in linear time relative to each string's length (including the doubling, which only adds a constant factor of 2), so the total work across all words remains linear in `N`.
+
+**Space Complexity:** `O(N)`
+For storing the canonical strings and the resulting set of tuples.
+
+---
+
+## Key Takeaways
+
+- The hardest part of this problem is **not the implementation** — it's recognizing that repeatedly applying "independently cyclically shift `E` and `O`" defines a proper **equivalence relation** based on cyclic rotation of two separately-derived subsequences.
+- **Canonical form via lexicographically smallest rotation** is a powerful, reusable technique for any problem involving "are these two strings rotations of each other?" — it converts an otherwise complex comparison into a simple equality check.
+- **Booth's Algorithm** is the standard O(length) tool for finding a string's least rotation, and it's worth remembering as a general-purpose building block for cyclic-string problems.
+- Even though individual `words[i]` can be as long as `5 × 10^5`, the constraint that the *sum* of all lengths is also bounded by `5 × 10^5` guarantees the overall algorithm stays linear and well within time limits.
