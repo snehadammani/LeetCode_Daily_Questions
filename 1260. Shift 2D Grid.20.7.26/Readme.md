@@ -415,8 +415,4 @@ This avoids unnecessary repeated operations and provides an efficient solution.
 
 ---
 
-## Author
 
-**Sneha D**
-
-Python | Data Structures & Algorithms | LeetCode Solutions | GeeksforGeeks Solutions
