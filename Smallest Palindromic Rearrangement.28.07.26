@@ -1,0 +1,248 @@
+# Smallest Palindromic Rearrangement
+
+## Problem Statement
+
+Given a palindromic string `s`, return the **lexicographically smallest palindromic permutation** of `s`.
+
+### Constraints
+- `1 <= s.length <= 10^5`
+- `s` consists of lowercase English letters
+- `s` is guaranteed to be palindromic
+
+### Examples
+
+#### Example 1
+```
+Input: s = "z"
+Output: "z"
+Explanation: A string of only one character is already the lexicographically smallest palindrome.
+```
+
+#### Example 2
+```
+Input: s = "babab"
+Output: "abbba"
+Explanation: Rearranging "babab" → "abbba" gives the smallest lexicographic palindrome.
+```
+
+#### Example 3
+```
+Input: s = "daccad"
+Output: "acddca"
+Explanation: Rearranging "daccad" → "acddca" gives the smallest lexicographic palindrome.
+```
+
+---
+
+## Approach
+
+### Key Insight
+Since we need to maintain a palindromic structure:
+- **Even-count characters**: Split equally on both sides
+- **Odd-count characters**: At most one can exist, which goes in the middle
+- For lexicographically smallest: Place smaller characters first (left side)
+
+### Algorithm
+
+1. **Count Frequencies**: Use a hash map to count each character's occurrence
+2. **Build First Half**: 
+   - Iterate through characters in alphabetical order
+   - Add half of each character's count to the first half
+3. **Identify Middle Character**: Any character with odd count goes in the middle
+4. **Mirror**: Create second half by reversing the first half
+5. **Concatenate**: Combine `first_half + middle + reversed(first_half)`
+
+### Why This Works
+- Sorting characters alphabetically ensures lexicographically smallest arrangement
+- Taking only half (integer division) ensures palindrome property
+- Mirroring guarantees the result is a valid palindrome
+- All characters from original string are used exactly
+
+---
+
+## Solution
+
+### Python Implementation
+
+```python
+class Solution(object):
+    def smallestPalindrome(self, s):
+        """
+        :type s: str
+        :rtype: str
+        """
+        from collections import Counter
+        
+        # Count frequency of each character
+        freq = Counter(s)
+        
+        # Build the first half
+        first_half = []
+        middle = ""
+        
+        # Sort characters to get lexicographically smallest arrangement
+        for char in sorted(freq.keys()):
+            count = freq[char]
+            # Add half of the count to first half
+            first_half.extend([char] * (count // 2))
+            # If odd count, this character goes in the middle
+            if count % 2 == 1:
+                middle = char
+        
+        # Build the palindrome: first_half + middle + reversed(first_half)
+        first_half_str = ''.join(first_half)
+        second_half_str = first_half_str[::-1]
+        
+        result = first_half_str + middle + second_half_str
+        return result
+```
+
+---
+
+## Detailed Walkthroughs
+
+### Example 1: s = "z"
+```
+Frequency: {'z': 1}
+First half: z[1//2] = z[0] = ""
+Middle: "z" (odd count)
+Second half: ""
+Result: "" + "z" + "" = "z" ✓
+```
+
+### Example 2: s = "babab"
+```
+Frequency: {'b': 3, 'a': 2}
+After sorting characters: 'a', 'b'
+
+First half construction:
+  - 'a': count=2, add 2//2=1 → first_half = ['a']
+  - 'b': count=3, add 3//2=1 → first_half = ['a', 'b']
+  
+Middle: 'b' (since 3 is odd)
+First half string: "ab"
+Second half string: "ab"[::-1] = "ba"
+Result: "ab" + "b" + "ba" = "abbba" ✓
+```
+
+### Example 3: s = "daccad"
+```
+Frequency: {'d': 2, 'a': 2, 'c': 2}
+After sorting characters: 'a', 'c', 'd'
+
+First half construction:
+  - 'a': count=2, add 2//2=1 → first_half = ['a']
+  - 'c': count=2, add 2//2=1 → first_half = ['a', 'c']
+  - 'd': count=2, add 2//2=1 → first_half = ['a', 'c', 'd']
+  
+Middle: "" (all even counts)
+First half string: "acd"
+Second half string: "acd"[::-1] = "dca"
+Result: "acd" + "" + "dca" = "acddca" ✓
+```
+
+---
+
+## Complexity Analysis
+
+| Aspect | Complexity | Explanation |
+|--------|-----------|-------------|
+| **Time** | O(n) | Counting: O(n), Sorting: O(26 log 26) = O(1), Building: O(n) |
+| **Space** | O(1) | Character frequency map has at most 26 entries (lowercase letters) |
+
+---
+
+## Key Points
+
+✅ **Palindrome Property**: First half + middle + reversed(first_half) guarantees palindrome  
+✅ **Lexicographically Smallest**: Sorting characters ensures optimal ordering  
+✅ **All Characters Used**: Integer division preserves character counts  
+✅ **Single Middle Character**: Since input is palindromic, at most one odd count  
+
+---
+
+## Test Cases
+
+```python
+# Test Case 1: Single character
+assert Solution().smallestPalindrome("z") == "z"
+
+# Test Case 2: Odd length palindrome
+assert Solution().smallestPalindrome("babab") == "abbba"
+
+# Test Case 3: Even length palindrome
+assert Solution().smallestPalindrome("daccad") == "acddca"
+
+# Test Case 4: All same characters
+assert Solution().smallestPalindrome("aaaa") == "aaaa"
+
+# Test Case 5: Two characters
+assert Solution().smallestPalindrome("ba") == "ab"
+
+# Test Case 6: Complex case
+assert Solution().smallestPalindrome("abccccdd") == "accdccca"
+```
+
+---
+
+## Algorithm Visualization
+
+```
+s = "babab"
+
+Step 1: Count characters
+┌─────────────────┐
+│ 'a': 2, 'b': 3  │
+└─────────────────┘
+         ↓
+Step 2: Sort and build first half
+┌──────────────────────────────┐
+│ 'a' (2//2=1), 'b' (3//2=1)   │
+│ first_half = ['a', 'b']      │
+└──────────────────────────────┘
+         ↓
+Step 3: Identify middle
+┌──────────────────────────────┐
+│ 'b' has odd count (3)        │
+│ middle = 'b'                 │
+└──────────────────────────────┘
+         ↓
+Step 4: Mirror first half
+┌──────────────────────────────┐
+│ first_half_str = "ab"        │
+│ reversed = "ba"              │
+└──────────────────────────────┘
+         ↓
+Step 5: Concatenate
+┌──────────────────────────────┐
+│ "ab" + "b" + "ba" = "abbba"  │
+└──────────────────────────────┘
+```
+
+---
+
+## Related Concepts
+
+- **Palindrome**: A string that reads the same forwards and backwards
+- **Lexicographic Order**: Dictionary order (alphabetical ordering)
+- **Character Frequency**: Counting occurrences of each character
+- **Two-Pointer Technique**: Often used with palindromes
+
+---
+
+## References
+
+- LeetCode Problem: [3517. Smallest Palindromic Rearrangement I](https://leetcode.com/problems/smallest-palindromic-rearrangement-i/)
+- Difficulty: Medium
+- Topics: Greedy, String, Palindrome
+
+---
+
+## Author Notes
+
+This solution uses a greedy approach to build the lexicographically smallest palindrome by:
+1. Processing characters in sorted order
+2. Placing them symmetrically around a center
+3. Leveraging the palindromic property of the input
+
+The key insight is that for a palindrome, we only need to decide the first half, and the second half mirrors it automatically.
